@@ -347,6 +347,7 @@ export default function App() {
                   <Block icon={<AlertTriangle size={16} className="text-bad" />} title="Watch out for" items={job.red_flags} empty="No red flags found." />
                   <Block icon={<HelpCircle size={16} className="text-warn" />} title="Not stated in the posting" items={job.unknown_fields} empty="Nothing important is missing." />
                   <Outreach job={job} profile={profile} />
+                  <Reviews company={job.company} />
                   <details className="mt-5">
                     <summary className="cursor-pointer text-sm font-semibold text-ice">Read the job description</summary>
                     <p className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap text-sm leading-relaxed text-muted">{job.content_text || 'No description saved.'}</p>
@@ -543,6 +544,8 @@ function CvView({ cv, upload, remove, profile, setProfile, toast }: { cv: Cv; up
           {cv && <button onClick={remove} className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-muted hover:bg-paper">Remove</button>}
         </div>
       </div>
+      <FormFiller profile={profile} />
+
       <div data-reveal className="rounded-2xl border border-line bg-card p-6">
         <h2 className="font-display text-2xl font-extrabold">My CV text and metric check</h2>
         <p className="mt-1 text-sm text-muted">Paste the text of your CV. It stays on this device and powers the Hiring manager view and the metric check. A recruiter looks for numbers in five areas.</p>
@@ -678,6 +681,95 @@ function CheckJob({ profile, extra }: { profile: Profile; extra: string[] }) {
         <textarea rows={8} className="mt-3 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm transition focus:border-ice" value={jd} placeholder="Paste the job description here" onChange={e => setJd(e.target.value)} />
       </div>
       {jd.trim().length > 40 && <div className="rounded-2xl border border-line bg-card p-6"><HiringView jd={jd} resume={profile.resume} extra={extra} /><InterviewPrep jd={jd} /></div>}
+    </div>
+  );
+}
+
+const FILLER_JS = String.raw`function(d){
+  if(/(^|\.)linkedin\.com$/.test(location.hostname)){alert('On LinkedIn, use Easy Apply. LinkedIn fills it in from your LinkedIn profile.');return;}
+  var n=function(s){return (s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();};
+  var rules=[
+    ['first',/\bfirst name\b|\bgiven name\b|\bfname\b/],
+    ['last',/\blast name\b|\bsurname\b|\bfamily name\b|\blname\b/],
+    ['email',/\be ?mail\b/],
+    ['phone',/\bphone\b|\bmobile\b|\bcontact number\b|\bwhatsapp\b/],
+    ['linkedin',/\blinkedin\b/],
+    ['notice',/\bnotice period\b|\bavailable to join\b/],
+    ['ctc',/\bexpected (ctc|salary|compensation)\b|\bsalary expectation\b|\bdesired salary\b/],
+    ['name',/\bfull name\b|\byour name\b|\bcandidate name\b|\bapplicant name\b|^name$/]
+  ];
+  var skip=/company|employer|organi[sz]ation|school|college|university|reference|referr/;
+  var set=function(el,v){var p=Object.getPrototypeOf(el);var ds=Object.getOwnPropertyDescriptor(p,'value');if(ds&&ds.set){ds.set.call(el,v);}else{el.value=v;}el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
+  var skipTypes=['hidden','file','checkbox','radio','submit','button','password','date'];
+  var els=document.querySelectorAll('input,textarea');var filled=0;
+  for(var i=0;i<els.length;i++){
+    var el=els[i];var t=(el.type||'').toLowerCase();
+    if(skipTypes.indexOf(t)>-1||el.value||el.disabled||el.readOnly)continue;
+    var hay=[el.getAttribute('aria-label'),el.placeholder,el.name,el.id,el.getAttribute('autocomplete')];
+    var lb=el.getAttribute('aria-labelledby');
+    if(lb){lb.split(' ').forEach(function(id){var e2=document.getElementById(id);if(e2)hay.push(e2.textContent);});}
+    if(el.id){var l2=document.querySelector('label[for="'+el.id.replace(/"/g,'')+'"]');if(l2)hay.push(l2.textContent);}
+    var li=el.closest('label,[role=listitem]');if(li)hay.push((li.innerText||'').slice(0,160));
+    var h=n(hay.join(' '));
+    if(!h)continue;
+    for(var r=0;r<rules.length;r++){
+      if(rules[r][1].test(h)){
+        if(rules[r][0]==='name'&&skip.test(h))break;
+        var v=d[rules[r][0]];
+        if(v){set(el,v);filled++;}
+        break;
+      }
+    }
+  }
+  var b=document.createElement('div');
+  b.textContent='Filled '+filled+' field(s). Attach your CV, check everything, and press Submit yourself.';
+  b.style.cssText='position:fixed;top:12px;right:12px;z-index:2147483647;background:#0f1522;color:#e5e7eb;border:1px solid #1d4ed8;padding:12px 16px;border-radius:12px;font:14px system-ui,sans-serif;max-width:320px';
+  document.body.appendChild(b);setTimeout(function(){b.remove();},9000);
+}`;
+
+function FormFiller({ profile }: { profile: Profile }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const parts = profile.name.trim().split(/\s+/);
+  const data = { name: profile.name.trim(), first: parts[0] || '', last: parts.slice(1).join(' '), email: profile.email, phone: profile.phone, linkedin: profile.linkedin, notice: profile.notice, ctc: profile.ctc };
+  const code = 'javascript:' + encodeURIComponent('(' + FILLER_JS + ')(' + JSON.stringify(data) + ')');
+  useEffect(() => { ref.current?.setAttribute('href', code); }, [code]);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div data-reveal className="rounded-2xl border border-line bg-card p-6">
+      <h2 className="font-display text-2xl font-extrabold">One-click form filler</h2>
+      <p className="mt-1 text-sm text-muted">Fills in your name, email, phone, LinkedIn link, notice period and expected salary on a company's application form or a Google Form. It does not work on LinkedIn, and LinkedIn Easy Apply already fills itself in.</p>
+      <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
+        <li>Fill in your details below. The button updates as you type.</li>
+        <li>Show your browser's bookmarks bar (press Ctrl+Shift+B).</li>
+        <li>Drag the blue button onto the bookmarks bar.</li>
+        <li>On any application form, click that bookmark.</li>
+      </ol>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <a ref={ref} draggable onClick={e => e.preventDefault()} className="cursor-grab rounded-full bg-bloom px-5 py-2.5 text-sm font-semibold text-white">Fill my details</a>
+        <button onClick={() => { navigator.clipboard?.writeText(code).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="rounded-full border border-line px-4 py-2 text-sm font-semibold hover:bg-card-hover">{copied ? 'Copied' : 'Copy the code instead'}</button>
+      </div>
+      <p className="mt-3 text-xs text-muted">Browsers do not let any tool attach your CV file or press Submit for you, so you do both yourself. It only fills empty boxes that it recognises, so always check the form. It works on a laptop, not on most phones. Your details are stored inside the bookmark, and Chrome may sync it to your Google account if bookmark sync is on.</p>
+    </div>
+  );
+}
+
+function Reviews({ company }: { company: string }) {
+  const co = company.charAt(0).toUpperCase() + company.slice(1);
+  const g = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  const links: [string, string][] = [
+    ['Glassdoor reviews', `https://www.glassdoor.co.in/Search/results.htm?keyword=${encodeURIComponent(co)}`],
+    ['AmbitionBox reviews', g(`${co} reviews site:ambitionbox.com`)],
+    ['Interview experiences', g(`${co} talent acquisition interview experience India`)],
+    ['Work-life balance', g(`${co} India work life balance employee reviews`)],
+  ];
+  return (
+    <div data-reveal className="mt-5 rounded-xl border border-line bg-paper p-4">
+      <h3 className="font-display font-bold">What people who work at {co} say</h3>
+      <p className="mt-1 text-sm text-muted">Review sites do not allow other sites to copy their reviews, so these buttons open the reviews for you.</p>
+      <div className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
+        {links.map(([l, u]) => <a key={l} href={u} target="_blank" rel="noreferrer" className="rounded-full border border-ice px-3 py-1.5 text-ice hover:bg-bloom-soft">{l}</a>)}
+      </div>
+      <p className="mt-2 text-xs text-muted">Reviews are personal opinions. Read the recent ones, look for the same city and team, and ask about the team in your interviews.</p>
     </div>
   );
 }

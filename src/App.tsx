@@ -389,7 +389,7 @@ export default function App() {
 function Tulip({ show }: { show: boolean }) {
   return (
     <div aria-hidden={!show} className={`pointer-events-none fixed bottom-0 right-3 z-20 flex items-end gap-1.5 transition-all duration-500 ease-out sm:right-6 ${show ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'}`}>
-      <span className="bob mb-3 rounded-full border border-line bg-card px-3 py-1 font-display text-sm font-bold text-white shadow-lg">Damini 😝</span>
+      <span className="bob mb-3 rounded-full border border-line bg-card px-3 py-1 font-display text-sm font-bold text-white shadow-lg">Damini di🫶</span>
       <svg role="img" aria-label="A small blue tulip" viewBox="0 0 140 220" className="sway block w-14 sm:w-[4.5rem]">
         <defs>
           <linearGradient id="tc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#38bdf8" /><stop offset="1" stopColor="#0284c7" /></linearGradient>
